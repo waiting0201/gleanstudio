@@ -131,6 +131,7 @@ npm run verify:media
 npm run verify:permissions # 權限註冊表 ↔ Lims 資料一致（30 個路由）
 npm run verify:url-case    # 網址大小寫不敏感（42 項，要有跑著的伺服器）
 npm run smoke:admin        # 後台端到端（會真的建一筆文章再刪掉，跑完資料回原狀）
+npm run smoke:live         # 部署後檢查：200＋版型完整（不比 golden —— 線上內容會變，docs/08 §7d）
 
 # 後台設計（唯讀，不碰資料庫）—— 動 admin.css / Admin.astro / components/admin 之前後都要跑
 npm run shot:admin                          # 13 個畫面 → tmp/shots/1440/（先 npm run preview）

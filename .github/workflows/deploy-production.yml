@@ -3,7 +3,7 @@ name: Deploy production
 
 # push 到 master 就部署（2026-08-08 改）。原本只有 workflow_dispatch ——
 # 當時 Cloudflare 的資源還沒建齊，讓每次 push 都排一個待核准的部署只會累積雜訊。
-# 現在資源齊了，smoke 也會拿**這一次剛部署出來的**網址跑 parity，所以改成自動。
+# 現在資源齊了，smoke 也會打**這一次剛部署出來的**網址，所以改成自動。
 #
 # ⚠️ **`production` 環境目前仍設著 required reviewer。**
 #    在那條規則拿掉之前，每一次 push 只會排一個 waiting 的部署等人按 ——
@@ -148,7 +148,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
 
-      # parity 打**這一次剛部署出來的**網址。
+      # smoke 打**這一次剛部署出來的**網址。
       #
       # ⚠️ 前一版寫的是 `vars.PRODUCTION_URL || 'https://gleanstudio.com.tw'`，
       #    而那個變數沒設 —— 等於拿 golden 去比對**舊站自己**，必然全綠。
@@ -159,7 +159,11 @@ jobs:
             echo "::error::拿不到部署網址 —— 不要用預設值頂替，那會變成比對舊站"
             exit 1
           fi
-          echo "將對 ${{ needs.deploy.outputs.url }} 跑 parity"
+          echo "將對 ${{ needs.deploy.outputs.url }} 跑線上煙霧測試"
 
-      - name: parity 打線上
-        run: npm run parity -- --base ${{ needs.deploy.outputs.url }}
+      # ⚠️ 不再拿 golden 比線上（2026-12-01）。切換後業主在新後台改了內容，
+      #    golden ↔ 線上從此每次都紅，紅的原因跟這次部署無關。markup 回歸由
+      #    CI 的 parity（本機 seed）擋；這裡只驗「部署出來的這一份在正式資源上活著」。
+      #    見 docs/08-verification.md §7d
+      - name: 線上煙霧測試
+        run: npm run smoke:live -- --base ${{ needs.deploy.outputs.url }}

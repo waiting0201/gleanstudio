@@ -16,6 +16,29 @@
 import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 
+/**
+ * GET／HEAD 碰到「拿到一條已被對方關掉的 keep-alive 連線」時重試一次。
+ *
+ * 2026-12-01 CI 連兩次死在「登出」的第一個 GET：`SocketError: other side closed`，
+ * 而 wrangler dev 的 log 裡**沒有那個請求** —— 它根本沒送到伺服器。前一個請求
+ * 與它之間隔了約 7 秒的 `wrangler d1 execute`（清理段），閒置的連線被伺服器關掉，
+ * undici 卻還拿它來送。macOS 上重現不出來（docs/08-verification.md §9b）。
+ *
+ * 只重試 GET／HEAD：POST 可能已經寫進去了，重送會變成兩筆。
+ * 只認 UND_ERR_SOCKET：伺服器真的掛了是 ECONNREFUSED，那要照樣失敗（assertAlive）。
+ */
+const rawFetch = globalThis.fetch;
+globalThis.fetch = async (url, init = {}) => {
+  try {
+    return await rawFetch(url, init);
+  } catch (e) {
+    const method = (init.method ?? 'GET').toUpperCase();
+    if (e?.cause?.code !== 'UND_ERR_SOCKET' || !['GET', 'HEAD'].includes(method)) throw e;
+    console.log(`      ↻ ${method} ${url} 拿到已關閉的連線，重試一次`);
+    return rawFetch(url, init);
+  }
+};
+
 const BASE = process.argv.includes('--base')
   ? process.argv[process.argv.indexOf('--base') + 1]
   : 'http://localhost:8787';

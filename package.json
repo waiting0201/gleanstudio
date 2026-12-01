@@ -32,6 +32,7 @@
     "parity": "node scripts/parity-diff.mjs",
     "parity:contact": "node scripts/parity-contact.mjs",
     "smoke:admin": "node scripts/smoke-admin.mjs",
+    "smoke:live": "node scripts/smoke-live.mjs",
     "shot:admin": "node scripts/shot-admin.mjs"
   },
   "devDependencies": {
